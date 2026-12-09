@@ -48,21 +48,36 @@
         </ContextMenu.Resources>
 
         <MenuItem Name="StartupMenuItem"
-                  Header="スタートアップに追加する"
+                  Header="{DynamicResource String.TrayMenu.Startup}"
                   IsCheckable="True"
                   IsChecked="{Binding IsStartupEnabled}"
                   Command="{Binding ToggleStartupCommand}"
                   CommandParameter="{Binding IsChecked, RelativeSource={RelativeSource Self}}"/>
 
         <MenuItem Name="HiddenDevicesParentMenuItem"
-                  Header="非表示のデバイス"
+                  Header="{DynamicResource String.TrayMenu.HiddenDevices}"
                   ItemsSource="{Binding HiddenDeviceMenuItems}"
                   ItemTemplateSelector="{StaticResource MenuItemTemplateSelectorInstance}"
                   Visibility="{Binding HasHiddenDeviceItems, Converter={StaticResource BooleanToVisibilityConverterInstance}}"
                   Style="{StaticResource ParentMenuItemStyle}"/>
 
+        <MenuItem Name="LanguageParentMenuItem"
+                  Header="{DynamicResource String.TrayMenu.Language}"
+                  Style="{StaticResource ParentMenuItemStyle}">
+            <MenuItem Header="日本語"
+                      IsCheckable="False"
+                      IsChecked="{Binding IsJapaneseSelected, Mode=OneWay}"
+                      Command="{Binding SetLanguageCommand}"
+                      CommandParameter="ja"/>
+            <MenuItem Header="English"
+                      IsCheckable="False"
+                      IsChecked="{Binding IsEnglishSelected, Mode=OneWay}"
+                      Command="{Binding SetLanguageCommand}"
+                      CommandParameter="en"/>
+        </MenuItem>
+
         <Separator/>
-        <MenuItem Header="終了" Command="{Binding ExitApplicationCommand}"/>
+        <MenuItem Header="{DynamicResource String.TrayMenu.Exit}" Command="{Binding ExitApplicationCommand}"/>
     </ContextMenu>
 
 </ResourceDictionary>

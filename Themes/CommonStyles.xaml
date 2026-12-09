@@ -16,14 +16,6 @@
         </Setter>
     </Style>
 
-    <Style x:Key="DeviceControlLabelTextStyle" TargetType="TextBlock">
-        <Setter Property="Foreground" Value="{StaticResource Brush.Text.DeviceControlLabel}"/>
-        <Setter Property="FontSize" Value="12"/>
-        <Setter Property="VerticalAlignment" Value="Center"/>
-        <Setter Property="HorizontalAlignment" Value="Right"/>
-        <Setter Property="Margin" Value="0,0,8,0"/>
-    </Style>
-
     <Style x:Key="DeviceNameTextStyle" TargetType="TextBlock">
         <Setter Property="FontWeight" Value="Bold"/>
         <Setter Property="Margin" Value="0,0,0,8"/>
@@ -173,6 +165,14 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+
+    <Style TargetType="{x:Type ToolTip}">
+        <Setter Property="Background" Value="{StaticResource Brush.ContextMenu.Background}"/>
+        <Setter Property="Foreground" Value="{StaticResource Brush.Text.Primary}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Brush.Flyout.Border}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Padding" Value="8,4"/>
     </Style>
 
 </ResourceDictionary>

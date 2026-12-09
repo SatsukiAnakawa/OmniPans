@@ -1,8 +1,6 @@
-﻿// Presentation/Views/DeviceView.xaml.cs
-// DeviceViewユーザーコントロールの分離コードです。
-namespace OmniPans.Presentation.Views;
+﻿using System.Windows.Controls;
 
-using System.Windows.Controls;
+namespace OmniPans.Presentation.Views;
 
 public partial class DeviceView : UserControl
 {

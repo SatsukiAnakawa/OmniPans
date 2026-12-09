@@ -15,17 +15,8 @@
         <controls:PanSliderCalculator x:Key="PanCalculatorInstance" />
 
         <Style x:Key="BaseInteractiveSliderStyle" TargetType="controls:InteractiveSlider" BasedOn="{StaticResource {x:Type controls:InteractiveSlider}}">
-            <Setter Property="SliderContainerWidth" Value="230" />
             <Setter Property="ValueTextWidth" Value="50" />
             <Setter Property="TrackValueBrush" Value="{StaticResource InteractiveSlider.DeviceView.TrackValueBrush}" />
-            <Setter Property="KeyboardStep" Value="1.0" />
-            <Setter Property="MouseWheelStep" Value="2.0" />
-        </Style>
-
-        <Style x:Key="VolumeSliderStyle" TargetType="controls:InteractiveSlider" BasedOn="{StaticResource BaseInteractiveSliderStyle}">
-            <Setter Property="ValueTextFontSize" Value="22" />
-            <Setter Property="IsDoubleClickToResetEnabled" Value="False" />
-            <Setter Property="ResetValue" Value="0"/>
         </Style>
 
         <Style x:Key="PanSliderStyle" TargetType="controls:InteractiveSlider" BasedOn="{StaticResource BaseInteractiveSliderStyle}">
@@ -36,14 +27,14 @@
         </Style>
     </UserControl.Resources>
 
-    <Border Background="{StaticResource Brush.DeviceView.Background}" CornerRadius="0" Padding="0,8,0,0" Margin="0,0,0,0" HorizontalAlignment="Stretch">
+    <Border Background="{StaticResource Brush.DeviceView.Background}" CornerRadius="0" Padding="0,8,0,0" HorizontalAlignment="Stretch">
         <StackPanel Orientation="Vertical" HorizontalAlignment="Stretch">
             <Border Padding="5" Margin="0,0,0,5">
                 <TextBlock Style="{StaticResource DeviceNameTextStyle}" Margin="10,0,0,0"
                    Text="{Binding FriendlyName}">
                     <TextBlock.ContextMenu>
                         <ContextMenu Style="{StaticResource ContextMenuBaseStyle}">
-                            <MenuItem Header="このデバイスを非表示にする"
+                            <MenuItem Header="{DynamicResource String.DeviceView.HideDevice}"
                                      Command="{Binding HideDeviceCommand}"/>
                         </ContextMenu>
                     </TextBlock.ContextMenu>
@@ -51,7 +42,7 @@
             </Border>
 
             <Border Padding="5">
-                <Grid Margin="0">
+                <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="50"/>
                         <ColumnDefinition Width="*"/>
@@ -74,7 +65,7 @@
                     </Button>
 
                     <controls:InteractiveSlider Grid.Column="1"
-                                                Style="{StaticResource VolumeSliderStyle}"
+                                                Style="{StaticResource BaseInteractiveSliderStyle}"
                                                 Value="{Binding Volume, Mode=TwoWay}"
                                                 Minimum="{x:Static models:DeviceSettings.MinVolume}"
                                                 Maximum="{x:Static models:DeviceSettings.MaxVolume}"/>
@@ -85,15 +76,17 @@
                 <Border.Style>
                     <Style TargetType="Border">
                         <Setter Property="Background" Value="{StaticResource Brush.DeviceView.Background}"/>
+                        <Setter Property="ToolTip" Value="{DynamicResource String.DeviceView.PanUnsupported}"/>
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding IsEnabled, ElementName=PanSlider}" Value="True">
                                 <Setter Property="Background" Value="{StaticResource Brush.Window.Background}"/>
+                                <Setter Property="ToolTip" Value="{x:Null}"/>
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
                 </Border.Style>
 
-                <Grid Margin="0">
+                <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="50"/>
                         <ColumnDefinition Width="*"/>

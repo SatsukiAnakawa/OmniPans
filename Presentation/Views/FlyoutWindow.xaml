@@ -43,12 +43,15 @@
 
             <Border Padding="20,30" MinWidth="250"
                     Visibility="{Binding NoVisibleDevicesMessageIsVisible, Converter={StaticResource BooleanToVisibilityConverterInstance}}">
-                <TextBlock TextWrapping="Wrap" TextAlignment="Center"
-                           Foreground="{StaticResource Brush.Text.Secondary}">
-                    表示できるオーディオデバイスがありません。
-                    <LineBreak/>
-                    <Run FontSize="11">タスクトレイのアイコンを右クリックして、非表示のデバイスを再表示できます。</Run>
-                </TextBlock>
+                <StackPanel>
+                    <TextBlock Text="{DynamicResource String.Flyout.NoDevicesTitle}"
+                               TextWrapping="Wrap" TextAlignment="Center"
+                               Foreground="{StaticResource Brush.Text.Secondary}"/>
+                    <TextBlock Text="{DynamicResource String.Flyout.NoDevicesHint}"
+                               FontSize="11" Margin="0,4,0,0"
+                               TextWrapping="Wrap" TextAlignment="Center"
+                               Foreground="{StaticResource Brush.Text.Secondary}"/>
+                </StackPanel>
             </Border>
         </Grid>
     </Border>

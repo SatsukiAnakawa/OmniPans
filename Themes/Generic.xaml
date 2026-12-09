@@ -83,22 +83,8 @@
                                 </VisualState>
                             </VisualStateGroup>
                             <VisualStateGroup x:Name="FocusStates">
-                                <VisualState x:Name="Focused">
-                                    <Storyboard>
-                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="PART_Thumb" Storyboard.TargetProperty="(Border.Background)">
-                                            <DiscreteObjectKeyFrame KeyTime="0" Value="{StaticResource InteractiveSlider.Thumb.Normal.BackgroundBrush}"/>
-                                        </ObjectAnimationUsingKeyFrames>
-                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="PART_Thumb" Storyboard.TargetProperty="(Border.BorderBrush)">
-                                            <DiscreteObjectKeyFrame KeyTime="0" Value="{StaticResource InteractiveSlider.Thumb.Normal.BorderBrush}"/>
-                                        </ObjectAnimationUsingKeyFrames>
-                                        <ThicknessAnimation Storyboard.TargetName="PART_Thumb" Storyboard.TargetProperty="BorderThickness" To="0" Duration="0"/>
-                                    </Storyboard>
-                                </VisualState>
-                                <VisualState x:Name="Unfocused">
-                                    <Storyboard>
-                                        <ThicknessAnimation Storyboard.TargetName="PART_Thumb" Storyboard.TargetProperty="BorderThickness" To="0" Duration="0"/>
-                                    </Storyboard>
-                                </VisualState>
+                                <VisualState x:Name="Focused"/>
+                                <VisualState x:Name="Unfocused"/>
                             </VisualStateGroup>
                         </VisualStateManager.VisualStateGroups>
 

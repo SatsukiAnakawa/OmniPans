@@ -1,30 +1,19 @@
-// Presentation/Views/FlyoutWindow.xaml.cs
-// フライアウトウィンドウの分離コードです。タスクバーに表示しないための設定を行います。
-namespace OmniPans.Presentation.Views;
-
 using System.Runtime.InteropServices;
 
+namespace OmniPans.Presentation.Views;
+
+// タスクバー非表示設定を持つフライアウトウィンドウ
 public partial class FlyoutWindow : System.Windows.Window
 {
-    #region Win32 API 定数
-
     private const int GWL_EXSTYLE = -20;
     private const int WS_EX_TOOLWINDOW = 0x00000080;
-
-    #endregion
-
-    #region コンストラクタ
 
     public FlyoutWindow()
     {
         InitializeComponent();
     }
 
-    #endregion
-
-    #region オーバーライド
-
-    // ウィンドウのソースが初期化された後に、スタイルを変更してタスクバーから隠します。
+    // ウィンドウ初期化後にWS_EX_TOOLWINDOWを設定しタスクバー非表示化
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
@@ -35,11 +24,7 @@ public partial class FlyoutWindow : System.Windows.Window
         SetWindowLongPtr(hwnd, GWL_EXSTYLE, new IntPtr(extendedStyle.ToInt64() | WS_EX_TOOLWINDOW));
     }
 
-    #endregion
-
-    #region Win32 API 呼び出し (32/64bit対応)
-
-    // 現在のウィンドウのスタイルを取得します。
+    // 32/64bit両対応のウィンドウスタイル取得
     public static IntPtr GetWindowLongPtr(IntPtr hWnd, int nIndex)
     {
         return IntPtr.Size == 8
@@ -47,7 +32,7 @@ public partial class FlyoutWindow : System.Windows.Window
             : GetWindowLongPtr32(hWnd, nIndex);
     }
 
-    // ウィンドウのスタイルを設定します。
+    // 32/64bit両対応のウィンドウスタイル設定
     public static IntPtr SetWindowLongPtr(IntPtr hWnd, int nIndex, IntPtr dwNewLong)
     {
         return IntPtr.Size == 8
@@ -66,6 +51,4 @@ public partial class FlyoutWindow : System.Windows.Window
 
     [DllImport("user32.dll", EntryPoint = "SetWindowLongPtr")]
     private static extern IntPtr SetWindowLongPtr64(IntPtr hWnd, int nIndex, IntPtr dwNewLong);
-
-    #endregion
 }

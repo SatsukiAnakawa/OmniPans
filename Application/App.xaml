@@ -8,6 +8,7 @@
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Themes/Strings.ja.xaml"/>
                 <ResourceDictionary Source="/Themes/ThemeResources.xaml"/>
                 <ResourceDictionary Source="/Themes/CommonStyles.xaml"/>
                 <ResourceDictionary Source="/Themes/Converters.xaml"/>

@@ -1,0 +1,29 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+
+    <sys:String x:Key="String.TrayMenu.Startup">Run at Windows startup</sys:String>
+    <sys:String x:Key="String.TrayMenu.HiddenDevices">Hidden devices</sys:String>
+    <sys:String x:Key="String.TrayMenu.HiddenDevicesHeader">Click to show device again:</sys:String>
+    <sys:String x:Key="String.TrayMenu.Language">Language</sys:String>
+    <sys:String x:Key="String.TrayMenu.Exit">Exit</sys:String>
+
+    <sys:String x:Key="String.DeviceView.HideDevice">Hide this device</sys:String>
+    <sys:String x:Key="String.DeviceView.PanUnsupported">Left/right balance adjustment is not supported for this device</sys:String>
+
+    <sys:String x:Key="String.Flyout.NoDevicesTitle">No audio devices available to display.</sys:String>
+    <sys:String x:Key="String.Flyout.NoDevicesHint">Right-click the system tray icon to restore hidden devices.</sys:String>
+
+    <sys:String x:Key="String.Device.UnknownFormat">Unknown device({0}..)</sys:String>
+
+    <sys:String x:Key="String.Dialog.AlreadyRunningTitle">Already Running</sys:String>
+    <sys:String x:Key="String.Dialog.AlreadyRunningMessage">OmniPans is already running.</sys:String>
+    <sys:String x:Key="String.Dialog.StartupErrorTitle">Critical Startup Error</sys:String>
+    <sys:String x:Key="String.Dialog.BootstrapErrorFormat">Failed to initialize required components on startup.&#x0A;Error: {0}</sys:String>
+    <sys:String x:Key="String.Dialog.TaskbarInitError">Failed to initialize the system tray icon.</sys:String>
+    <sys:String x:Key="String.Dialog.CriticalErrorFormat">A critical error occurred while starting the application.&#x0A;{0}&#x0A;Details: {1}&#x0A;&#x0A;The application will now exit.</sys:String>
+    <sys:String x:Key="String.Dialog.AppErrorTitle">Application Error</sys:String>
+    <sys:String x:Key="String.Dialog.UnhandledErrorFormat">An unexpected error occurred: {0}&#x0A;&#x0A;The application may become unstable. Please save your work if possible and restart the application.</sys:String>
+
+</ResourceDictionary>
+
