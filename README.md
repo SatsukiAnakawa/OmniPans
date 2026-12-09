@@ -1,6 +1,6 @@
 # OmniPans
 
-**A utility app that allows you to easily adjust the volume and pan (left/right balance) of all audio devices on Windows from a single location.**
+A Windows utility app to adjust the volume and pan (left/right balance) of all audio output devices from the system tray.
 
 <p align="center">
   <img src="https://github.com/user-attachments/assets/048eb8e1-6a1f-498a-ac20-95d065f40b48" alt="OmniPans Logo">
@@ -15,7 +15,6 @@
   </a>
 </p>
 
-
 <hr>
 
 <details>
@@ -23,72 +22,70 @@
 
 ## OmniPans
 
-**Windowsの全オーディオデバイスの音量とパン（左右バランス）を、一つの場所から手軽に調整できるユーティリティアプリです。**
+Windows のオーディオ出力デバイスごとに、音量とパン（左右バランス）をタスクトレイからまとめて調整できるアプリです。
 
 ### 主な機能
-* **集中コントロール**: 接続されている全ての音声出力デバイスの音量とパンを、一つのフライアウトウィンドウで管理できます。
-* **スタートアップ登録**: PCの起動時に、アプリを自動で立ち上げるかどうかをタスクトレイメニューから簡単に設定できます。
-* **デバイスの非表示**: 普段使わないデバイスを一時的に非表示にして、リストをスッキリさせることができます。
-* **バックグラウンド動作**: フライアウトウィンドウを開いても、タスクマネージャー上では「バックグラウンドプロセス」として動作し続けます。
+
+* 接続されている音声出力デバイスの音量とパンをひとつのフライアウトで操作
+* スピーカーアイコンでミュート切り替え、パンアイコンで中央リセットと元の値への復元
+* 使わないデバイスの一時的な非表示と、トレイメニューからの再表示
+* トレイメニューからのスタートアップ登録と表示言語（日本語 / English）の切り替え
+* バックグラウンドプロセスとしてタスクトレイに常駐
 
 ### 使い方
 
-1.  アプリを起動すると、タスクトレイにアイコンが表示されます。
-2.  アイコンを**左クリック**すると、デバイス一覧のフライアウトウィンドウが表示されます。
-3.  アイコンを**右クリック**すると、設定メニュー（スタートアップ設定、非表示デバイスの再表示、終了）が開きます。
+1. アプリを起動すると、タスクトレイにアイコンが表示されます。
+2. アイコンを左クリックすると、デバイス一覧のフライアウトが開きます。
+   * スピーカーアイコンをクリックするとミュートを切り替えられます。
+   * パンアイコンをクリックすると中央（0）へリセット／元の値へ復元でき、パンスライダーをダブルクリックすると中央（0）へリセットできます。
+   * デバイス名を右クリックすると、そのデバイスを一覧から非表示にできます。
+3. アイコンを右クリックすると、メニュー（スタートアップ設定、非表示のデバイス、言語、終了）が開きます。
+
+※ 一部の Bluetooth 機器など、Windows 側で左右別の音量制御に対応していないデバイスではパン操作が無効（グレー表示）になります。
 
 ### 動作環境
 
 * Windows 10 / 11
-* .NET 8.0 Desktop Runtime
-
-### 主な技術的特徴
-
-このアプリケーションは、モダンな設計原則と最新の.NET技術に基づいて構築されています。
-
-* **アーキテクチャ**: MVVM, DI, SRP, DIP, Factory, Messenger
-* **UI (WPF)**: WPF Native Tray Icon, Popup Control, Declarative UI, Custom Control
-* **C# / .NET**: .NET 8 / C# 12, Structured Logging, Externalized Configuration
+* .NET 10.0 Desktop Runtime
 
 ### ビルド方法
 
-* Visual Studio 2022 (Community Edition以上)
-* .NET 8.0 SDK
+* Visual Studio 2026 (Community Edition 以上)
+* .NET 10.0 SDK
 
 </details>
 
 <hr>
 
 ## Key Features
-* **Centralized Control**: Manage the volume and pan of all connected audio output devices in a single flyout window.
-* **Startup Registration**: Easily set whether the app starts automatically on PC boot from the task tray menu.
-* **Hide Devices**: Temporarily hide devices you don't normally use to keep the list clean.
-* **Background Operation**: Even when the flyout window is open, it continues to run as a "background process" in the Task Manager.
+
+* Adjust volume and left/right pan for all connected audio output devices from a single flyout
+* Toggle mute via the speaker icon, and reset or restore pan via the pan icon
+* Hide unused devices and restore them later from the tray menu
+* Toggle Windows startup registration and UI language (Japanese / English) from the tray menu
+* Runs in the background from the system tray
 
 ## How to Use
 
-1.  When you launch the app, an icon will appear in the task tray.
-2.  **Left-click** the icon to display the flyout window with the device list.
-3.  **Right-click** the icon to open the settings menu (Startup settings, Re-show hidden devices, Exit).
+1. Launch the app to place its icon in the system tray.
+2. Left-click the icon to open the device list flyout.
+   * Click the speaker icon to toggle mute.
+   * Click the pan icon to reset to center (0) or restore the previous value, or double-click the pan slider to reset it to center (0).
+   * Right-click a device name to hide it from the list.
+3. Right-click the icon to open the menu (Startup settings, Hidden devices, Language, Exit).
+
+Note: On devices where Windows does not expose separate left/right channel volume control (such as some Bluetooth devices), the pan control is disabled and grayed out.
 
 ## System Requirements
 
 * Windows 10 / 11
-* .NET 8.0 Desktop Runtime
-
-## Key Technical Features
-
-This application is built on modern design principles and the latest .NET technologies.
-
-* **Architecture**: MVVM, DI, SRP, DIP, Factory, Messenger
-* **UI (WPF)**: WPF Native Tray Icon, Popup Control, Declarative UI, Custom Control
-* **C# / .NET**: .NET 8 / C# 12, Structured Logging, Externalized Configuration
+* .NET 10.0 Desktop Runtime
 
 ## How to Build
 
-To build this project from the source code, you will need the following environment:
+To build from source, you will need:
 
-* Visual Studio 2022 (Community Edition or higher)
-* .NET 8.0 SDK
+* Visual Studio 2026 (Community Edition or higher)
+* .NET 10.0 SDK
 
-After cloning the repository, open `OmniPans.sln` in Visual Studio, restore the NuGet packages, and then build.
+Clone the repository, open `OmniPans.sln` in Visual Studio, restore NuGet packages, and build.
