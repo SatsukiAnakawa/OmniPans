@@ -1,30 +1,28 @@
-// Presentation/ViewModels/DeviceViewModel.cs
-// 単一のオーディオデバイスに関するUIロジックと状態を管理します。
 namespace OmniPans.Presentation.ViewModels;
 
+// 単一オーディオデバイスのUI状態・操作を管理するViewModel
 public partial class DeviceViewModel : ObservableObject, IDisposable,
     IRecipient<OsVolumeChangedMessage>,
     IRecipient<OsPanChangedMessage>
 {
-    #region フィールド
+    private const int PostPanSyncDelayMs = 250;
 
-    private readonly IAudioEndpointController _audioEndpointController;
-    private readonly IUserDevicePreferencesService _userDevicePreferencesService;
-    private readonly IUserInteractionTracker _userInteractionTracker;
+    private readonly AudioEndpointController _audioEndpointController;
+    private readonly UserDevicePreferencesService _userDevicePreferencesService;
+    private readonly UserInteractionTracker _userInteractionTracker;
     private readonly IMessenger _messenger;
     private readonly ILogger<DeviceViewModel> _logger;
     private double _volumeBeforeMute;
-    // ミュート前の音量を記憶
+
+    // OS通知のUI反映中に適用コマンドが再発火するのを防ぐフラグ
     private bool _isUpdatingFromOs;
-    private bool _isTogglingPanReset; // アイコンクリックによるリセット操作中かどうかのフラグ
+
+    // アイコンクリックによるパンリセット操作中フラグ
+    private bool _isTogglingPanReset;
     private bool _isDisposed;
 
-    #endregion
-
-    #region プロパティ
-
     [ObservableProperty]
-    private IDisplayedDevice _device;
+    private DisplayedDevice _device;
 
     [ObservableProperty]
     private double _volume;
@@ -36,16 +34,11 @@ public partial class DeviceViewModel : ObservableObject, IDisposable,
     public string FriendlyName => Device.FriendlyName;
     public bool IsPanControlAvailable => Device.CanPan;
 
-    #endregion
-
-    #region コンストラクタ
-
-    // DeviceViewModel クラスの新しいインスタンスを初期化します。
     public DeviceViewModel(
-        IDisplayedDevice device,
-        IAudioEndpointController audioEndpointController,
-        IUserDevicePreferencesService userDevicePreferencesService,
-        IUserInteractionTracker userInteractionTracker,
+        DisplayedDevice device,
+        AudioEndpointController audioEndpointController,
+        UserDevicePreferencesService userDevicePreferencesService,
+        UserInteractionTracker userInteractionTracker,
         IMessenger messenger,
         ILogger<DeviceViewModel> logger)
     {
@@ -60,42 +53,30 @@ public partial class DeviceViewModel : ObservableObject, IDisposable,
         _volume = settings.Volume;
         _pan = settings.Pan;
 
-        _volumeBeforeMute = Math.Abs(_volume) > double.Epsilon ? _volume : Core.Models.DeviceSettings.DefaultVolume;
+        _volumeBeforeMute = Math.Abs(_volume) > double.Epsilon ? _volume : DeviceSettings.DefaultVolume;
 
         _messenger.Register<OsVolumeChangedMessage>(this);
         _messenger.Register<OsPanChangedMessage>(this);
     }
 
-    #endregion
-
-    #region メッセージ受信
-
-    // OSからの音量変更通知メッセージを受信し、UIの状態を更新します。
     public void Receive(OsVolumeChangedMessage message)
     {
         if (_isDisposed || message.DeviceId != Id) return;
         SyncStateFromOS(message.NewVolume, Pan);
     }
 
-    // OSからのパン変更通知メッセージを受信し、UIの状態を更新します。
     public void Receive(OsPanChangedMessage message)
     {
         if (_isDisposed || message.DeviceId != Id) return;
         SyncStateFromOS(Volume, message.NewPan);
     }
 
-    #endregion
-
-    #region コマンド
-
-    // このデバイスをUI上から非表示にするよう要求します。
     [RelayCommand]
     private void HideDevice()
     {
         _messenger.Send(new HideDeviceRequestMessage(Id));
     }
 
-    // 音量のミュート状態を切り替えます。
     [RelayCommand]
     private void ToggleMute()
     {
@@ -109,7 +90,7 @@ public partial class DeviceViewModel : ObservableObject, IDisposable,
         }
     }
 
-    // パンの値をリセット（0に設定）または元の値に戻します。
+    // パンの中央リセットと前回値復元のトグル
     [RelayCommand]
     private async Task TogglePanResetAsync()
     {
@@ -119,24 +100,23 @@ public partial class DeviceViewModel : ObservableObject, IDisposable,
         {
             _isTogglingPanReset = true;
             var currentSettings = _userDevicePreferencesService.GetDeviceSettings(Id);
+            bool shouldResetToCenter = Math.Abs(Pan) > double.Epsilon;
+            double targetPan = shouldResetToCenter ? 0 : currentSettings.PanBeforeReset;
 
-            if (Math.Abs(Pan) > double.Epsilon)
+            if (!shouldResetToCenter && Math.Abs(targetPan) <= double.Epsilon)
             {
-                var newSettings = currentSettings with { Pan = 0, PanBeforeReset = this.Pan };
-                _userDevicePreferencesService.UpdateDeviceSetting(Id, newSettings);
-                await _audioEndpointController.ApplyPanAsync(Id, 0, default);
-                this.Pan = 0;
+                return;
             }
-            else
-            {
-                var panToRestore = currentSettings.PanBeforeReset;
-                if (Math.Abs(panToRestore) > double.Epsilon)
-                {
-                    _userDevicePreferencesService.UpdateDeviceSetting(Id, currentSettings with { Pan = panToRestore });
-                    await _audioEndpointController.ApplyPanAsync(Id, panToRestore, default);
-                    this.Pan = panToRestore;
-                }
-            }
+
+            var updatedSettings = shouldResetToCenter
+                ? currentSettings with { Pan = 0, PanBeforeReset = Pan }
+                : currentSettings with { Pan = targetPan };
+
+            _userDevicePreferencesService.UpdateDeviceSetting(Id, updatedSettings);
+            _userInteractionTracker.RecordUserInteraction(Id);
+            await _audioEndpointController.ApplyPanAsync(Id, targetPan, default);
+            Pan = targetPan;
+            await SyncActualDeviceStateAfterDelayAsync(default);
         }
         catch (Exception ex)
         {
@@ -148,7 +128,6 @@ public partial class DeviceViewModel : ObservableObject, IDisposable,
         }
     }
 
-    // UIからの音量変更をデバイスに適用し、設定を保存します。
     [RelayCommand]
     private async Task ApplyVolumeChangeAsync(CancellationToken cancellationToken)
     {
@@ -161,7 +140,7 @@ public partial class DeviceViewModel : ObservableObject, IDisposable,
         _userDevicePreferencesService.UpdateDeviceSetting(Id, currentSettings with { Volume = roundedVolume });
     }
 
-    // UIからのパン変更をデバイスに適用し、設定を保存します。
+    // パン変更の適用とOS側自動補正の事後同期
     [RelayCommand]
     private async Task ApplyPanChangeAsync(CancellationToken cancellationToken)
     {
@@ -169,15 +148,12 @@ public partial class DeviceViewModel : ObservableObject, IDisposable,
         var currentSettings = _userDevicePreferencesService.GetDeviceSettings(Id);
 
         _userInteractionTracker.RecordUserInteraction(Id);
-        await _audioEndpointController.ApplyPanAsync(Id, roundedPan, cancellationToken).ConfigureAwait(false);
+        await _audioEndpointController.ApplyPanAsync(Id, roundedPan, cancellationToken);
         _userDevicePreferencesService.UpdateDeviceSetting(Id, currentSettings with { Pan = roundedPan, PanBeforeReset = roundedPan });
+
+        await SyncActualDeviceStateAfterDelayAsync(cancellationToken);
     }
 
-    #endregion
-
-    #region プロパティ変更ハンドラ
-
-    // 音量プロパティの変更を検知し、適用コマンドを実行します。
     partial void OnVolumeChanged(double value)
     {
         if (Math.Abs(value) > double.Epsilon)
@@ -195,7 +171,6 @@ public partial class DeviceViewModel : ObservableObject, IDisposable,
         }
     }
 
-    // パンプロパティの変更を検知し、適用コマンドを実行します。
     partial void OnPanChanged(double value)
     {
         if (_isTogglingPanReset) return;
@@ -209,11 +184,30 @@ public partial class DeviceViewModel : ObservableObject, IDisposable,
         }
     }
 
-    #endregion
+    // パン適用後のOS側自動補正を遅延検出してUI・キャッシュへ反映
+    private async Task SyncActualDeviceStateAfterDelayAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await Task.Delay(PostPanSyncDelayMs, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
 
-    #region 公開メソッド
+        if (_isDisposed) return;
 
-    // OSから読み取った最新の状態でViewModelを安全に更新します。
+        double actualVolume = Math.Round(Device.GetMasterVolumeScalar() * 100.0);
+        double actualPan = Device.GetPan() is double pan ? Math.Round(pan) : Pan;
+
+        if (Math.Abs(actualVolume - Volume) >= 1.0 || (IsPanControlAvailable && Math.Abs(actualPan - Pan) >= 1.0))
+        {
+            SyncStateFromOS(actualVolume, actualPan);
+        }
+    }
+
+    // OS状態をUIと設定キャッシュへ同期
     public void SyncStateFromOS(double osVolume, double osPan)
     {
         try
@@ -230,13 +224,24 @@ public partial class DeviceViewModel : ObservableObject, IDisposable,
         {
             _isUpdatingFromOs = false;
         }
+
+        // 次回操作時の変更判定ズレを防ぐため設定キャッシュも同期
+        var currentSettings = _userDevicePreferencesService.GetDeviceSettings(Id);
+        double syncedVolume = Math.Clamp(osVolume, DeviceSettings.MinVolume, DeviceSettings.MaxVolume);
+        double syncedPan = IsPanControlAvailable
+            ? Math.Clamp(osPan, DeviceSettings.MinPan, DeviceSettings.MaxPan)
+            : currentSettings.Pan;
+
+        if (Math.Abs(currentSettings.Volume - syncedVolume) >= 1.0 || Math.Abs(currentSettings.Pan - syncedPan) >= 1.0)
+        {
+            _userDevicePreferencesService.UpdateDeviceSetting(Id, currentSettings with
+            {
+                Volume = syncedVolume,
+                Pan = syncedPan
+            });
+        }
     }
 
-    #endregion
-
-    #region IDisposable
-
-    // このViewModelが使用するリソースを解放します。
     public void Dispose()
     {
         Dispose(true);
@@ -254,6 +259,4 @@ public partial class DeviceViewModel : ObservableObject, IDisposable,
         }
         _isDisposed = true;
     }
-
-    #endregion
 }

@@ -1,22 +1,15 @@
-// Presentation/ViewModels/FlyoutViewModel.cs
-// フライアウトウィンドウのメインロジックと、表示されるデバイスVMのコレクションを管理します。
 namespace OmniPans.Presentation.ViewModels;
 
+// フライアウト表示デバイス一覧のViewModel
 public partial class FlyoutViewModel : ObservableObject, IRecipient<HideDeviceRequestMessage>, IDisposable
 {
-    #region フィールド
-
     private readonly ILogger<FlyoutViewModel> _logger;
-    private readonly IAudioDeviceMonitor _audioDeviceMonitor;
-    private readonly IDeviceViewModelFactory _deviceViewModelFactory;
-    private readonly IUserDevicePreferencesService _userDevicePreferencesService;
-    private readonly IDispatcherService _dispatcherService;
+    private readonly AudioDeviceMonitor _audioDeviceMonitor;
+    private readonly Func<DisplayedDevice, DeviceViewModel> _createDeviceViewModel;
+    private readonly UserDevicePreferencesService _userDevicePreferencesService;
+    private readonly WpfDispatcherService _dispatcherService;
     private readonly IMessenger _messenger;
     private bool _isDisposed;
-
-    #endregion
-
-    #region プロパティ
 
     [ObservableProperty]
     private ObservableCollection<DeviceViewModel> _deviceViewModels = new();
@@ -26,25 +19,18 @@ public partial class FlyoutViewModel : ObservableObject, IRecipient<HideDeviceRe
 
     public bool NoVisibleDevicesMessageIsVisible => !HasVisibleDevices;
 
-    #endregion
-
-    #region コンストラクタ
-
-    /// <summary>
-    /// FlyoutViewModel クラスの新しいインスタンスを初期化します。
-    /// </summary>
     public FlyoutViewModel(
         ILogger<FlyoutViewModel> logger,
-        IAudioDeviceMonitor audioDeviceMonitor,
-        IUserDevicePreferencesService userDevicePreferencesService,
-        IDeviceViewModelFactory deviceViewModelFactory,
-        IDispatcherService dispatcherService,
+        AudioDeviceMonitor audioDeviceMonitor,
+        UserDevicePreferencesService userDevicePreferencesService,
+        Func<DisplayedDevice, DeviceViewModel> createDeviceViewModel,
+        WpfDispatcherService dispatcherService,
         IMessenger messenger)
     {
         _logger = logger;
         _audioDeviceMonitor = audioDeviceMonitor;
         _userDevicePreferencesService = userDevicePreferencesService;
-        _deviceViewModelFactory = deviceViewModelFactory;
+        _createDeviceViewModel = createDeviceViewModel;
         _dispatcherService = dispatcherService;
         _messenger = messenger;
 
@@ -57,14 +43,7 @@ public partial class FlyoutViewModel : ObservableObject, IRecipient<HideDeviceRe
         UpdateDeviceViewModels(_audioDeviceMonitor.DisplayDevices);
     }
 
-    #endregion
-
-    #region メッセージ受信 (IMessenger)
-
-    /// <summary>
-    /// 指定されたデバイスを非表示にする要求メッセージを受信して処理します。
-    /// </summary>
-    /// <param name="message">受信したメッセージ。</param>
+    // デバイス非表示要求メッセージの受信処理
     public void Receive(HideDeviceRequestMessage message)
     {
         var deviceVmToHide = DeviceViewModels.FirstOrDefault(vm => vm.Id == message.DeviceId);
@@ -74,13 +53,7 @@ public partial class FlyoutViewModel : ObservableObject, IRecipient<HideDeviceRe
         }
     }
 
-    #endregion
-
-    #region コレクション変更ハンドラ
-
-    /// <summary>
-    /// 表示対象デバイスのコレクション変更を検知し、ViewModelコレクションを効率的に同期します。
-    /// </summary>
+    // 表示デバイスコレクション変更時のUI同期
     private void OnDisplayDevicesChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
         _dispatcherService.Invoke(() =>
@@ -90,9 +63,9 @@ public partial class FlyoutViewModel : ObservableObject, IRecipient<HideDeviceRe
                 case NotifyCollectionChangedAction.Add:
                     if (e.NewItems is not null)
                     {
-                        foreach (IDisplayedDevice newDevice in e.NewItems)
+                        foreach (DisplayedDevice newDevice in e.NewItems)
                         {
-                            var newVm = _deviceViewModelFactory.Create(newDevice);
+                            var newVm = _createDeviceViewModel(newDevice);
                             DeviceViewModels.Insert(e.NewStartingIndex, newVm);
                         }
                     }
@@ -101,7 +74,7 @@ public partial class FlyoutViewModel : ObservableObject, IRecipient<HideDeviceRe
                 case NotifyCollectionChangedAction.Remove:
                     if (e.OldItems is not null)
                     {
-                        foreach (IDisplayedDevice oldDevice in e.OldItems)
+                        foreach (DisplayedDevice oldDevice in e.OldItems)
                         {
                             var vmToRemove = DeviceViewModels.FirstOrDefault(vm => vm.Id == oldDevice.Id);
                             if (vmToRemove is not null)
@@ -127,33 +100,20 @@ public partial class FlyoutViewModel : ObservableObject, IRecipient<HideDeviceRe
         });
     }
 
-    #endregion
-
-    #region Private Methods
-
-    /// <summary>
-    /// HasVisibleDevicesプロパティ変更時に、関連プロパティの変更を通知します。
-    /// </summary>
     partial void OnHasVisibleDevicesChanged(bool value) => OnPropertyChanged(nameof(NoVisibleDevicesMessageIsVisible));
 
-    /// <summary>
-    /// 表示デバイスのリストからViewModelのコレクションを再構築します。
-    /// </summary>
-    /// <param name="displayDevices">再構築の基となるデバイスのコレクション。</param>
-    private void UpdateDeviceViewModels(ReadOnlyObservableCollection<IDisplayedDevice> displayDevices)
+    // 表示デバイスリストからのViewModel再構築
+    private void UpdateDeviceViewModels(ReadOnlyObservableCollection<DisplayedDevice> displayDevices)
     {
         var newDeviceVms = displayDevices
-            .Select(device => _deviceViewModelFactory.Create(device))
+            .Select(device => _createDeviceViewModel(device))
             .ToList();
 
         DeviceViewModels = new ObservableCollection<DeviceViewModel>(newDeviceVms);
         HasVisibleDevices = newDeviceVms.Any();
     }
 
-    /// <summary>
-    /// 指定されたデバイスの非表示要求を処理します。
-    /// </summary>
-    /// <param name="deviceViewModel">非表示にするデバイスのViewModel。</param>
+    // 非表示設定の保存とデバイス一覧更新
     private void HideDeviceRequested(DeviceViewModel deviceViewModel)
     {
         _logger.LogInformation("デバイス '{DeviceName}' (ID: {DeviceId}) の非表示リクエストを処理します。", deviceViewModel.FriendlyName, deviceViewModel.Id);
@@ -161,22 +121,12 @@ public partial class FlyoutViewModel : ObservableObject, IRecipient<HideDeviceRe
         _audioDeviceMonitor.RefreshDeviceList();
     }
 
-    #endregion
-
-    #region IDisposable
-
-    /// <summary>
-    /// このViewModelが使用するリソースを解放します。
-    /// </summary>
     public void Dispose()
     {
         Dispose(true);
         GC.SuppressFinalize(this);
     }
 
-    /// <summary>
-    /// マネージドリソースおよびアンマネージドリソースを解放します。
-    /// </summary>
     protected virtual void Dispose(bool disposing)
     {
         if (_isDisposed) return;
@@ -198,6 +148,4 @@ public partial class FlyoutViewModel : ObservableObject, IRecipient<HideDeviceRe
 
         _isDisposed = true;
     }
-
-    #endregion
 }

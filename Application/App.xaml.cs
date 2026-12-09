@@ -1,6 +1,3 @@
-// Application/App.xaml.cs
-// アプリケーションのエントリーポイント。ライフサイクルイベントとグローバルな例外処理を管理します。
-
 [assembly: ThemeInfo(
     ResourceDictionaryLocation.None,
     ResourceDictionaryLocation.SourceAssembly
@@ -8,28 +5,25 @@
 
 namespace OmniPans;
 
+// アプリケーションのエントリーポイントとグローバル例外処理
 public partial class App : System.Windows.Application
 {
-    #region フィールド・プロパティ
-
     private System.Threading.Mutex? _mutex;
     private Bootstrapper? _bootstrapper;
     internal Microsoft.Extensions.Logging.ILogger? AppLogger { get; set; }
-    internal IUnhandledExceptionUIService? UnhandledExceptionUIService { get; set; }
+    internal UnhandledExceptionUIService? UnhandledExceptionUIService { get; set; }
 
-    #endregion
-
-    #region アプリケーションライフサイクル
-
-    // アプリケーションの起動時に実行される処理です。
+    // 起動時の二重起動防止と初期化
     protected override void OnStartup(StartupEventArgs e)
     {
+        LocalizationManager.Initialize();
+
         _mutex = new System.Threading.Mutex(true, AppConstants.MutexName, out bool createdNew);
         if (!createdNew)
         {
             MessageBox.Show(
-                "OmniPansはすでに起動しています。",
-                "多重起動防止",
+                LocalizationManager.GetString("String.Dialog.AlreadyRunningMessage"),
+                LocalizationManager.GetString("String.Dialog.AlreadyRunningTitle"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
             _mutex?.Dispose();
@@ -51,15 +45,15 @@ public partial class App : System.Windows.Application
         {
             Log.Fatal(ex, "ブートストラッパーの初期化中に致命的なエラーが発生しました。");
             MessageBox.Show(
-                $"アプリケーションの起動に必要なコンポーネントを初期化できませんでした。\nエラー: {ex.Message}",
-                "致命的な起動エラー",
+                LocalizationManager.Format("String.Dialog.BootstrapErrorFormat", ex.Message),
+                LocalizationManager.GetString("String.Dialog.StartupErrorTitle"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
             Shutdown(1);
         }
     }
 
-    // アプリケーションの終了時に実行される処理です。
+    // 終了時のリソース解放とログフラッシュ
     protected override void OnExit(ExitEventArgs e)
     {
         _mutex?.ReleaseMutex();
@@ -76,21 +70,17 @@ public partial class App : System.Windows.Application
         base.OnExit(e);
     }
 
-    #endregion
-
-    #region 例外ハンドラ
-
-    // UIスレッドで発生した未処理の例外を処理します。
+    // UIスレッドの未処理例外ハンドリング
     private void App_DispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         UnhandledExceptionUIService?.HandleUiThreadException(e.Exception);
         e.Handled = true;
     }
 
-    // バックグラウンドスレッドで発生した未処理の例外を処理します。
+    // 非UIスレッドの未処理例外ハンドリング
     private void CurrentDomain_UnhandledException(object sender, UnhandledExceptionEventArgs e)
     {
-        const string message = "ハンドルされていない重大なエラーが発生しました (非UIスread)。";
+        const string message = "ハンドルされていない重大なエラーが発生しました (非UIスレッド)。";
         if (e.ExceptionObject is Exception ex)
         {
             AppLogger?.LogCritical(ex, "{Message} IsTerminating: {IsTerminating}", message, e.IsTerminating);
@@ -109,6 +99,4 @@ public partial class App : System.Windows.Application
             AppLogger?.LogError(flushEx, "Serilogのフラッシュ失敗 (CurrentDomain_UnhandledException)。");
         }
     }
-
-    #endregion
 }

@@ -1,29 +1,21 @@
-// Application/Bootstrapper.cs
-// アプリケーションの起動プロセス、設定読み込み、DIコンテナの構築を担当します。
 namespace OmniPans.Application;
 
+// アプリケーション起動処理とDIコンテナ構築
 public class Bootstrapper : IDisposable
 {
-    #region フィールド・プロパティ
-
     private ServiceProvider? _serviceProvider;
     private bool _isDisposed;
     public IServiceProvider? ServiceProvider => _serviceProvider;
     public IConfiguration? Configuration { get; private set; }
 
-    #endregion
-
-    #region Public Methods
-
-    // アプリケーションの起動とサービスの設定を行います。
+    // アプリケーション起動とサービス初期化
     public void Run()
     {
         Configuration = new ConfigurationBuilder()
             .SetBasePath(AppContext.BaseDirectory)
             .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
             .Build();
-        string appDataPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), AppConstants.AppName);
-        string logFilePath = Path.Combine(appDataPath, "logs", "omnipans_log_.txt");
+        string logFilePath = Path.Combine(AppConstants.AppDataDirectory, "logs", "omnipans_log_.txt");
 
         var readerOptions = new ConfigurationReaderOptions();
         Log.Logger = new LoggerConfiguration()
@@ -40,20 +32,29 @@ public class Bootstrapper : IDisposable
         ConfigureServices(services);
         _serviceProvider = services.BuildServiceProvider();
 
-        var hostWindowService = _serviceProvider.GetRequiredService<IApplicationHostWindowService>();
-        hostWindowService.CreateAndSetMainWindow();
-
+        CreateAndSetMainWindow();
         InitializeGlobalServices();
-        var appInitializer = _serviceProvider.GetRequiredService<IApplicationInitializer>();
-        appInitializer.Initialize();
+
+        var taskbarIconService = _serviceProvider.GetRequiredService<TaskbarIconService>();
+        try
+        {
+            Log.Information("TaskbarIconServiceの初期化を開始します。");
+            taskbarIconService.Initialize();
+        }
+        catch (Exception ex)
+        {
+            Log.Fatal(ex, "TaskbarIconServiceの初期化中に致命的なエラーが発生しました。");
+            string errorTitle = LocalizationManager.GetString("String.Dialog.StartupErrorTitle");
+            string initErrorMessage = LocalizationManager.GetString("String.Dialog.TaskbarInitError");
+            string fullErrorMessage = LocalizationManager.Format("String.Dialog.CriticalErrorFormat", initErrorMessage, ex.Message);
+            MessageBox.Show(fullErrorMessage, errorTitle, MessageBoxButton.OK, MessageBoxImage.Error);
+            _serviceProvider.GetRequiredService<ApplicationLifecycleService>().ExitApplicationAsync().GetAwaiter().GetResult();
+            return;
+        }
         Log.Information("OmniPans アプリケーション起動成功。");
     }
 
-    #endregion
-
-    #region Private Methods
-
-    // 各種サービスをDIコンテナに登録します。
+    // DIコンテナへのサービス登録
     private void ConfigureServices(IServiceCollection services)
     {
         if (Configuration is null)
@@ -61,16 +62,14 @@ public class Bootstrapper : IDisposable
             throw new InvalidOperationException("Configuration is not initialized.");
         }
 
-        var behaviorConfig = new Core.Models.Configuration.BehaviorConfig();
+        var behaviorConfig = new BehaviorConfig();
         Configuration.GetSection("Behavior").Bind(behaviorConfig);
         services.AddSingleton(behaviorConfig);
-
-        services.AddSingleton<Core.Services.Common.ISystemClock, Infrastructure.Services.Common.SystemClock>();
 
         services.AddSingleton(Configuration);
         services.AddSingleton<IMessenger>(WeakReferenceMessenger.Default);
         services.AddAppLoggingServices();
-        string appDataPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), AppConstants.AppName);
+        string appDataPath = AppConstants.AppDataDirectory;
         string userSettingsPath = Path.Combine(appDataPath, AppConstants.UserSettingsFileName);
         try
         {
@@ -86,20 +85,34 @@ public class Bootstrapper : IDisposable
         services.AddAppAudioServices();
     }
 
-    // グローバルに利用するサービスをAppインスタンスに設定します。
+    // トレイ常駐用の不可視ホストウィンドウを設定
+    private static void CreateAndSetMainWindow()
+    {
+        var invisibleWindow = new Window
+        {
+            Width = 0,
+            Height = 0,
+            WindowStyle = WindowStyle.None,
+            ShowInTaskbar = false,
+            ShowActivated = false,
+            AllowsTransparency = true,
+            Background = Brushes.Transparent
+        };
+        invisibleWindow.Show();
+        invisibleWindow.Hide();
+        System.Windows.Application.Current.MainWindow = invisibleWindow;
+    }
+
+    // Appインスタンスへのグローバルサービス設定
     private void InitializeGlobalServices()
     {
         if (System.Windows.Application.Current is App app && _serviceProvider is not null)
         {
             app.AppLogger = _serviceProvider.GetService<ILoggerFactory>()?.CreateLogger(AppConstants.MainLoggerName);
-            app.UnhandledExceptionUIService = _serviceProvider.GetService<IUnhandledExceptionUIService>();
+            app.UnhandledExceptionUIService = _serviceProvider.GetService<UnhandledExceptionUIService>();
             app.AppLogger?.LogInformation("グローバルサービスをAppインスタンスに設定しました。");
         }
     }
-
-    #endregion
-
-    #region IDisposable
 
     public void Dispose()
     {
@@ -117,6 +130,4 @@ public class Bootstrapper : IDisposable
 
         _isDisposed = true;
     }
-
-    #endregion
 }
